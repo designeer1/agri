@@ -43,79 +43,35 @@ export default function MLCropAdvisor() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const getRecommendations = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      // Try to call the API
-      const response = await api.post('/ml/crop-recommendations', formData).catch(err => {
-        console.log('API not available, using mock data');
-        return null;
-      });
-      
-      if (response && response.data && response.data.recommendations) {
-        setRecommendations(response.data.recommendations);
-        setSelectedCrop(response.data.recommendations[0]);
-      } else {
-        // Mock data for demonstration
-        const mockRecommendations = [
-          { 
-            crop: 'Rice', 
-            confidence: 92, 
-            profit: 125000, 
-            water_needed: 'High', 
-            growing_days: 120, 
-            season: 'Kharif', 
-            demand: 'High',
-            expected_yield: '5-6',
-            description: 'Rice is well-suited for your soil and climate conditions.'
-          },
-          { 
-            crop: 'Wheat', 
-            confidence: 85, 
-            profit: 98000, 
-            water_needed: 'Medium', 
-            growing_days: 110, 
-            season: 'Rabi', 
-            demand: 'High',
-            expected_yield: '3-4',
-            description: 'Wheat performs well in moderate temperatures.'
-          },
-          { 
-            crop: 'Maize', 
-            confidence: 78, 
-            profit: 87000, 
-            water_needed: 'Medium', 
-            growing_days: 100, 
-            season: 'Kharif', 
-            demand: 'Medium',
-            expected_yield: '4-5',
-            description: 'Maize is a versatile crop with good market demand.'
-          },
-          { 
-            crop: 'Soybean', 
-            confidence: 72, 
-            profit: 76000, 
-            water_needed: 'Low', 
-            growing_days: 95, 
-            season: 'Kharif', 
-            demand: 'Medium',
-            expected_yield: '2-3',
-            description: 'Soybean requires less water and improves soil health.'
-          }
-        ];
-        setRecommendations(mockRecommendations);
-        setSelectedCrop(mockRecommendations[0]);
-      }
-      setShowForm(false);
-    } catch (err) {
-      console.error('Error:', err);
-      setError('Failed to get recommendations. Please try again.');
-    } finally {
-      setLoading(false);
+const getRecommendations = async () => {
+  try {
+    setLoading(true);
+    setError(null);
+    
+    const response = await api.post('/ml/openai-crop-recommendations', formData);
+    
+    if (response && response.data && response.data.recommendations) {
+      setRecommendations(response.data.recommendations);
+      setSelectedCrop(response.data.recommendations[0]);
+    } else {
+      // fallback mock (already in component)
+      const mockRecommendations = [
+        { crop: 'Rice', confidence: 92, profit: 125000, water_needed: 'High', growing_days: 120, season: 'Kharif', demand: 'High', expected_yield: '5-6', description: 'Rice is well-suited for your soil and climate conditions.' },
+        { crop: 'Wheat', confidence: 85, profit: 98000, water_needed: 'Medium', growing_days: 110, season: 'Rabi', demand: 'High', expected_yield: '3-4', description: 'Wheat performs well in moderate temperatures.' },
+        { crop: 'Maize', confidence: 78, profit: 87000, water_needed: 'Medium', growing_days: 100, season: 'Kharif', demand: 'Medium', expected_yield: '4-5', description: 'Maize is a versatile crop with good market demand.' },
+        { crop: 'Soybean', confidence: 72, profit: 76000, water_needed: 'Low', growing_days: 95, season: 'Kharif', demand: 'Medium', expected_yield: '2-3', description: 'Soybean requires less water and improves soil health.' }
+      ];
+      setRecommendations(mockRecommendations);
+      setSelectedCrop(mockRecommendations[0]);
     }
-  };
+    setShowForm(false);
+  } catch (err) {
+    console.error('Error:', err);
+    setError('Failed to get recommendations. Please try again.');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const getConfidenceColor = (confidence) => {
     if (confidence >= 85) return 'text-green-400';

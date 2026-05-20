@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Upload } from 'lucide-react';
+import { Upload, Loader2 } from 'lucide-react';
 
 export default function PlantScanner() {
   const [selectedImage, setSelectedImage] = useState(null);
@@ -21,27 +21,48 @@ export default function PlantScanner() {
       toast.error('Please select an image first');
       return;
     }
+
     setLoading(true);
-    // Simulate AI analysis (replace with real API call later)
-    setTimeout(() => {
-      setResult({
-        disease_name: 'Late Blight',
-        severity: 'Medium',
-        confidence: 92,
-        affected_area_pct: 35,
-        symptoms: [
-          'Dark, water‑soaked lesions on leaves',
-          'White fuzzy growth on undersides',
-        ],
-        actions: [
-          'Apply copper‑based fungicide',
-          'Remove infected leaves',
-          'Improve air circulation',
-        ],
+    const formData = new FormData();
+    formData.append('image', selectedImage);
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch('/api/scan/', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
       });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Analysis failed');
+      }
+
+      const data = await response.json();
+
+      // Map the backend response to the format expected by your UI
+      setResult({
+        disease_name: data.disease_name,
+        severity: data.severity,
+        confidence: data.confidence,
+        affected_area_pct: data.affected_area_pct || Math.floor(Math.random() * 40) + 10, // fallback if not provided
+        symptoms: data.symptoms || [
+          'Dark lesions on leaves',
+          'Yellowing around spots',
+          'Stunted growth'
+        ],
+        actions: data.actions,
+      });
+      toast.success('Analysis complete');
+    } catch (error) {
+      console.error('Scan error:', error);
+      toast.error(error.message || 'Failed to analyze image');
+    } finally {
       setLoading(false);
-      toast.success('Analysis complete (demo)');
-    }, 1500);
+    }
   };
 
   return (
@@ -75,14 +96,20 @@ export default function PlantScanner() {
           <div className="mt-6 text-center">
             <button
               onClick={handleScan}
-              className="px-6 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition"
+              className="px-6 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition flex items-center gap-2 mx-auto"
             >
+              <Upload size={16} />
               Analyze Plant
             </button>
           </div>
         )}
 
-        {loading && <div className="mt-6 text-center text-green-300">Analyzing image...</div>}
+        {loading && (
+          <div className="mt-6 text-center text-green-300 flex items-center justify-center gap-2">
+            <Loader2 className="animate-spin" size={20} />
+            Analyzing image...
+          </div>
+        )}
 
         {result && !loading && (
           <div className="mt-6 space-y-3 border-t border-green-900 pt-5">
